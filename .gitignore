@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+.env*
+!.env.example
+.netlify/
+npm-debug.log*
+*.tsbuildinfo
+.uploads/
+!.env.example
+*.pem
+*.key
+tmp-wasm.config.ts
+.DS_Store

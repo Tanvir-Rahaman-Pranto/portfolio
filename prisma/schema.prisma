@@ -1,0 +1,218 @@
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model AdminUser {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  passwordHash String
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  sessions     Session[]
+  activity     AdminActivityLog[]
+}
+
+model Session {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  adminId   String
+  admin     AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+  @@index([adminId])
+}
+
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+}
+
+model Profile {
+  id                Int      @id @default(1)
+  fullName          String
+  title             String
+  shortIntro        String
+  about             String
+  email             String
+  phones            String[]
+  location          String
+  imageUrl          String?
+  githubUrl         String
+  linkedinUrl       String
+  availability      String
+  careerInterests   String[]
+  currentlyLearning String[]
+  goals             String
+  softSkills        String[]
+  languages         String[]
+  updatedAt         DateTime @updatedAt
+}
+
+model SiteSettings {
+  id              Int      @id @default(1)
+  siteTitle       String
+  metaDescription String
+  keywords        String[]
+  faviconUrl      String?
+  accentColor     String   @default("#34d9e9")
+  footerText      String
+  contactEmail    String
+  githubUsername  String
+  resumeUrl       String?
+  resumeName      String?
+  resumeUpdatedAt DateTime?
+  updatedAt       DateTime @updatedAt
+}
+
+model Project {
+  id            String         @id @default(cuid())
+  slug          String         @unique
+  title         String
+  summary       String
+  caseStudy     String         @default("")
+  features      String[]
+  category      String
+  teamType      String         @default("")
+  technologies  String[]
+  imageUrl      String?
+  githubUrl     String?
+  liveUrl       String?
+  repoFullName  String?
+  status        ProjectStatus  @default(COMPLETED)
+  featured      Boolean        @default(false)
+  visible       Boolean        @default(true)
+  sortOrder     Int            @default(0)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  images        ProjectImage[]
+}
+
+enum ProjectStatus {
+  COMPLETED
+  IN_PROGRESS
+  PLANNED
+  ARCHIVED
+}
+
+model ProjectImage {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  url       String
+  alt       String   @default("")
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  @@index([projectId])
+}
+
+model SkillCategory {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  skills    Skill[]
+}
+
+model Skill {
+  id         String        @id @default(cuid())
+  name       String
+  icon       String?
+  categoryId String
+  category   SkillCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  sortOrder  Int           @default(0)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  @@unique([categoryId, name])
+}
+
+model Education {
+  id          String   @id @default(cuid())
+  degree      String
+  institution String
+  major       String   @default("")
+  cgpa        String   @default("")
+  credits     String   @default("")
+  period      String   @default("")
+  description String   @default("")
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Experience {
+  id           String   @id @default(cuid())
+  title        String
+  organization String
+  type         String   @default("Activity")
+  period       String   @default("")
+  description  String   @default("")
+  visible      Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Certificate {
+  id            String    @id @default(cuid())
+  name          String
+  issuer        String
+  issueDate     DateTime?
+  credentialUrl String?
+  imageUrl      String?
+  description   String    @default("")
+  sortOrder     Int       @default(0)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model SocialLink {
+  id        String   @id @default(cuid())
+  label     String
+  url       String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  subject   String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model GithubCache {
+  username  String   @id
+  repos       Json
+  fetchedAt   DateTime?
+  attemptedAt DateTime
+  lastError   String?
+}
+
+model GithubRepoSetting {
+  fullName String  @id
+  featured Boolean @default(false)
+  hidden   Boolean @default(false)
+}
+
+model AdminActivityLog {
+  id        String     @id @default(cuid())
+  adminId   String?
+  admin     AdminUser? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  action    String
+  entity    String
+  detail    String     @default("")
+  createdAt DateTime   @default(now())
+  @@index([createdAt])
+}
