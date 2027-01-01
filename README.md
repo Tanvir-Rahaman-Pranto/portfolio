@@ -1,100 +1,121 @@
-# Tanvir Rahaman Pranto — Portfolio
+# Tanvir Rahaman Pranto — Developer Portfolio
 
-A public portfolio plus a private admin dashboard at `/admin`, built with Next.js (App Router), TypeScript, PostgreSQL and Prisma.
+A dynamic portfolio with a private admin dashboard and GitHub integration. All content is stored in a database, so it can be updated without editing code.
+
+**Live site:** https://tanvir-rahaman-pranto-portfolio.vercel.app
 
 ## Features
 
-**Public site:** hero, about, skills, projects (dialog and `/projects/<slug>` pages), live GitHub repositories (language filter, sort), education, experience and certificates (hidden while empty), contact form, resume download, sitemap, robots, canonical URLs, Open Graph/Twitter metadata and Person JSON-LD.
+### Public website
+- Hero, about, skills, projects, GitHub, education and contact sections
+- Experience and certificate sections that appear once they have entries
+- Project details in a dialog and on dedicated pages
+- Public GitHub repositories with language filtering and sorting
+- Contact form with optional email notifications
+- Resume download
+- Responsive dark design with animated transitions
+- Sitemap, robots.txt, Open Graph metadata and structured data
 
-**Admin:** overview, profile, projects (screenshots, case studies, featured, visibility, order), GitHub (sync, feature/hide), skills and categories, education, experience, certificates, social links, contact messages, resume, website settings, password change, activity log.
+### Admin dashboard (`/admin`)
+- Manage profile, projects, screenshots, skills, education, experience, certificates and social links
+- Reorder, feature and hide content
+- Sync GitHub repositories and choose which to feature or hide
+- Read contact messages
+- Upload a resume and images
+- Change site title, SEO details, accent colour and favicon
 
-## Architecture
+## Tech stack
 
-```
-app/            public pages, /resume, /api/contact, /files (local uploads)
-app/admin/      login, dashboard pages, server actions (actions.ts)
-components/     public UI; components/admin/ dashboard UI
-lib/            db, auth, rate-limit, storage, github, content, resources, forms
-prisma/         schema, migrations, seed
-scripts/        create-admin
-```
-
-Most admin lists and forms are generated from `lib/resources.ts`. To add a field: add it to `prisma/schema.prisma`, create a migration, then add it there.
-
-## Database schema
-
-| Model | Purpose |
+| Area | Technology |
 | --- | --- |
-| `AdminUser`, `Session`, `RateLimit` | Sign-in, server-side sessions, throttling |
-| `Profile`, `SiteSettings` | One row each |
-| `Project` → `ProjectImage` | Projects and screenshots (cascade delete) |
-| `SkillCategory` → `Skill` | Grouped skills (cascade delete) |
-| `Education`, `Experience`, `Certificate`, `SocialLink` | Content lists |
-| `ContactMessage`, `AdminActivityLog` | Inbox and audit trail |
-| `GithubCache`, `GithubRepoSetting` | Synced repositories; featured/hidden flags |
+| Framework | Next.js (App Router), React, TypeScript |
+| Database | PostgreSQL (Neon) with Prisma ORM |
+| File storage | Vercel Blob (Supabase Storage also supported) |
+| Email | EmailJS |
+| Animation and icons | Framer Motion, Lucide, React Icons |
+| Hosting | Vercel |
 
-## Run locally
+## Project structure
 
-Needs Node 20.19+ and a PostgreSQL database (local, Supabase or Neon).
+```
+app/            Public pages and API routes
+app/admin/      Login, dashboard pages and server actions
+components/     Public and admin UI components
+lib/            Database, authentication, storage and GitHub logic
+prisma/         Schema, migrations and seed data
+scripts/        Admin account setup
+```
+
+## Getting started
+
+### Requirements
+- Node.js 20.19 or newer
+- A PostgreSQL database
+
+### Installation
 
 ```bash
+git clone https://github.com/Tanvir-Rahaman-Pranto/portfolio.git
+cd portfolio
 npm install
-cp .env.example .env        # set DATABASE_URL
-npm run db:migrate          # create tables
-npm run db:seed             # add your details and three projects
-npm run admin:create        # uses ADMIN_EMAIL and ADMIN_PASSWORD from .env
+cp .env.example .env
+```
+
+Set the values in `.env`, then run:
+
+```bash
+npm run db:migrate     # create the tables
+npm run db:seed        # add the starting content
+npm run admin:create   # create the admin account
 npm run dev
 ```
 
-Open http://localhost:3000 and http://localhost:3000/admin.
+The site runs at http://localhost:3000 and the dashboard at http://localhost:3000/admin.
 
-The seed only creates missing content, so it never overwrites admin edits. For schema changes during development use `npx prisma migrate dev --name <change>`.
+Remove `ADMIN_PASSWORD` from `.env` after creating the account. Running `admin:create` again with the same email resets the password.
 
-## First admin account
+## Environment variables
 
-Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12–72 characters) in `.env`, run `npm run admin:create`, then delete the password from `.env`. Running it again with the same email resets the password. There is no public registration.
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | PostgreSQL connection string |
+| `NEXT_PUBLIC_SITE_URL` | In production | Public address, without a trailing slash |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Setup only | Used by `admin:create` (12+ character password) |
+| `BLOB_READ_WRITE_TOKEN` | For uploads on Vercel | Added when a Blob store is connected |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` | Alternative storage | Takes priority over Vercel Blob if set |
+| `GITHUB_TOKEN` | Optional | Raises the GitHub API rate limit |
+| `NEXT_PUBLIC_EMAILJS_SERVICE_ID`, `NEXT_PUBLIC_EMAILJS_TEMPLATE_ID`, `NEXT_PUBLIC_EMAILJS_PUBLIC_KEY` | Optional | Email notifications from the contact form |
+| `DATABASE_CA_CERT` | Optional | For databases with a private certificate authority |
 
-## First things to do in the dashboard
+Never commit `.env`.
 
-1. **Resume:** upload your PDF. The download buttons appear only after this.
-2. **Projects:** add repository links, live URLs and screenshots.
-3. **GitHub:** press “Sync now”, then choose featured or hidden repositories.
-4. **Profile:** add a photo. Check that you want your phone numbers public.
+## Deployment (Vercel)
 
-## GitHub
+1. Import the repository into Vercel.
+2. Add `DATABASE_URL` (Neon's pooled connection string).
+3. Create a **public** Blob store and connect it to the project.
+4. Set `NEXT_PUBLIC_SITE_URL` and any optional variables.
+5. Choose a function region close to the database, then redeploy.
 
-Public repositories are read from the username in **Settings** (default `Tanvir-Rahaman-Pranto`). No token is needed. Results are cached in the database for one hour; if GitHub fails or rate-limits, the last good copy stays up and the dashboard shows the reason.
+Run migrations from your own computer using the direct (non-pooled) connection string. Pushing to `main` deploys code changes automatically, but does not apply database migrations.
 
-On shared hosting the anonymous limit (60 requests/hour per IP) can be used up by others. If so, create a fine-grained token with public repository read access and set `GITHUB_TOKEN`.
+## GitHub integration
 
-To link a project to its repository, sync, open the project and pick it under **Linked GitHub repository** (or type a GitHub URL).
+Public repositories are read from the username set in **Admin → Settings**. Results are cached for one hour, and the last successful copy is shown if GitHub is unavailable.
 
-## Deploy (Netlify or Vercel)
+## Security
 
-**Without Supabase:** use [Neon](https://neon.com) for the database and a **public** Vercel Blob store for files (Vercel hosting only). Put Neon's direct connection string in your local `.env` for migrations and its pooled one in Vercel. Copy the store's `BLOB_READ_WRITE_TOKEN` into `.env`, leave the `SUPABASE_*` variables empty, and skip steps 1 and 2.
+- Passwords hashed with bcrypt
+- Server-side sessions in HTTP-only, SameSite cookies
+- Authorization checks on every admin action
+- Rate limiting on login and the contact form
+- Uploads validated by file content, with images re-encoded
+- Row level security enabled on database tables
 
-1. **Database:** create a Postgres database. With Supabase use the *Session pooler* connection string and append `?uselibpqcompat=true&sslmode=require`.
-2. **Storage:** in Supabase create a **public** bucket named `portfolio`. Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (the secret/service key; server only).
-3. **Tables and account:** with the production `DATABASE_URL` in your local `.env`, run `npm run db:migrate`, `npm run db:seed` and `npm run admin:create`.
-4. **Host:** import the GitHub repository and set `DATABASE_URL`, `NEXT_PUBLIC_SITE_URL`, the Supabase variables and any optional ones. Do not add `ADMIN_PASSWORD`.
-5. Deploy, sign in at `/admin`, and upload your files.
+## Author
 
-Files uploaded while testing locally stay on your computer; upload them again in production. Uploads are limited to 4 MB.
+**Tanvir Rahaman Pranto**
+Computer Science & Engineering, United International University
 
-## Push to your own GitHub repository
-
-`https://github.com/Tanvir-Rahaman-Pranto` is your profile, not a repository. Create a new **empty** repository (for example `portfolio`) at https://github.com/new, then:
-
-```bash
-git remote add origin https://github.com/Tanvir-Rahaman-Pranto/portfolio.git
-git push -u origin main
-```
-
-Do not force-push over a repository that already has work in it.
-
-## Security notes
-
-- Passwords are bcrypt-hashed; sessions are random tokens stored hashed, in HttpOnly, SameSite=Strict cookies (Secure in production).
-- Every admin page and server action checks the session. Next.js rejects cross-origin server actions.
-- Login and contact form are rate limited. Uploads are checked by content and images re-encoded.
-- Row level security is enabled so Supabase's data API cannot read the tables.
+- GitHub: [Tanvir-Rahaman-Pranto](https://github.com/Tanvir-Rahaman-Pranto)
+- LinkedIn: [tanvir-rahaman-pranto](https://linkedin.com/in/tanvir-rahaman-pranto-006995457)
